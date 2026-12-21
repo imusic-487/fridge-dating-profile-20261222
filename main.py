@@ -7,17 +7,29 @@ ENTRY = (
 )
 
 
-def main():
-    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+def write_entry(path):
+    """Write the entry text exactly, with no newline translation."""
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(ENTRY)
+
+
+def output_candidates():
+    """Yield the preferred output path, then the repository fallback."""
+    output_dir = (os.environ.get("MAKEFUN_OUTPUT_DIR") or "").strip()
     if output_dir:
+        yield os.path.join(output_dir, "entry.txt")
+    yield "entry.txt"
+
+
+def main():
+    candidates = list(output_candidates())
+    for index, path in enumerate(candidates):
         try:
-            with open(os.path.join(output_dir, "entry.txt"), "w", encoding="utf-8") as f:
-                f.write(ENTRY)
+            write_entry(path)
             return
         except OSError:
-            pass
-    with open("entry.txt", "w", encoding="utf-8") as f:
-        f.write(ENTRY)
+            if index == len(candidates) - 1:
+                raise
 
 
 if __name__ == "__main__":
